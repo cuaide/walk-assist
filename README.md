@@ -1,4 +1,5 @@
 # Crosswalk and pedestrian-signal detection (v1)
+[▶ Watch Demo video](./figures/img_2880-demo.mp4)
 
 A single detector for crosswalks and red/green pedestrian signals in eye-level pedestrian images. Two questions guide the evaluation:
 
