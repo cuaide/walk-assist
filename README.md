@@ -1,19 +1,31 @@
-# Crosswalk and Pedestrian-Signal Detection (v1): Leakage-Free Benchmarking & Error Analysis
+# Crosswalk and Pedestrian-Signal Detection (v1): Leakage-Controlled Evaluation & Error Analysis
 
-A single-stage detector for crosswalks and red/green pedestrian signals in eye-level images, designed to investigate out-of-distribution generalization and safety-critical failure modes in pedestrian navigation.
+A single-stage detector for crosswalks and red/green pedestrian signals in eye-level images, built to study generalization to unseen intersections and safety-critical failure modes for assistive pedestrian navigation.
 
-<!-- GitHub에 영상 업로드 후 생성된 asset 링크 삽입 -->
-[▶ Watch Demo video](./figures/img_2880-demo.mp4)
+**At a glance**
+- **Goal:** detect crosswalks and the lit colour of pedestrian signals for a walking-assist prototype, and measure how often a red signal is reported as green.
+- **Data and split:** 8,291 images (6,247 / 1,163 / 881). An audit found consecutive shots of the same place on both sides of the split, so images were re-split by group (same walk, video or folder, nearby frame numbers, near-duplicate hashes) before any test run.
+- **Results (test, 3 seeds, evaluated once):** mAP50 0.870 ± 0.006; red reported as green on 0.36% of red test signals (5 of 1,410 over three seeds, all from two images with suspected label errors).
+- **Speed:** 12.2 ms per image on a Colab T4 GPU (FP32, batch 1, 640 px, incl. pre/post-processing), about 80 images/s. Not measured on a phone or edge device.
+- **Main bottleneck found:** on validation, 51% of missed signals were localization misses (detected, but IoU < 0.50), not wrong colours.
+
+## Demo
+
+<p align="center">
+  <img src="figures/demo_v1.gif" width="360" alt="v1 detector on a phone video of a Korean intersection: crosswalk and red/green pedestrian-signal boxes">
+</p>
+
+Qualitative demo on a phone video of a Korean intersection; this video was not used for training or evaluation. Detections are drawn frame by frame by the released v1 weights (YOLO26s, 640 px, seed 0) deployed in a Roboflow Workflow at confidence 0.35; people and the license plate are blurred.
 
 ### Research Motivation & Questions
-Standard object detection benchmarks often overestimate real-world performance due to frame-level data leakage across splits and uniform error weighting. In assistive navigation, misclassifying a red signal as green poses a severe safety risk. This study addresses two core questions:
-1. **Generalization:** How well does the detector generalize to unseen walks and intersections under strict group-aware splitting?
+When near-identical frames from one walk fall on both sides of a split, test scores can overstate performance on new places, and aggregate mAP weights all errors equally. In assistive navigation, misclassifying a red signal as green poses a severe safety risk. This study addresses two core questions:
+1. **Generalization:** How well does the detector generalize to unseen walks and intersections under group-aware splitting?
 2. **Safety-Critical Failure Rate:** When a pedestrian signal is red, how often does the detector falsely report green (`red_as_green`)?
 
 **v1 Key Findings (YOLO26s, 640 px, 3 seeds, single-round test evaluation on 881 images):**
 - Achieves **mAP50 0.870 ± 0.006** and **mAP50-95 0.520 ± 0.004**.
-- False green reports on red signals (`red_as_green`) occurred in only **0.36 ± 0.12%** of test instances (all traceable to 2 suspected ground-truth label errors).
-- Validation-to-test drop in mAP50-95 (0.600 → 0.520) is primarily driven by localization boundary variance on attached countdown timers rather than classification failure.
+- False green reports on red signals (`red_as_green`) occurred in only **0.36 ± 0.12%** of test instances (all from two test images whose ground truth is suspected to be wrong; labels were not changed after the test run).
+- The validation-to-test drop is larger in mAP50-95 (0.600 → 0.520) than in mAP50 (0.900 → 0.870); together with the validation failure breakdown below, this suggests localization error as one likely cause.
 
 ---
 
@@ -62,7 +74,7 @@ Annotated in Roboflow and exported in YOLO format. The final dataset (**ds_v4**)
 ### Experimental Setup & Model Selection
 - **Training:** Ultralytics 8.4.216, COCO-pretrained weights, 640 px, 50 epochs, batch 16 (Colab L4). Default online augmentations (mosaic disabled last 10 epochs, mild HSV jitter ±5° hue).
 - **Architecture Selection (ds_v3 valid):** YOLO26s (mAP50 0.864) outperformed YOLO26n (0.855) and YOLO11s (0.837), achieving the highest green recall.
-- **Resolution Ablation:** Training at 1280 px degraded green/red recall (0.828 → 0.815 / 0.874 → 0.868) at 6.6× inference latency, failing pre-set validation criteria.
+- **Resolution Ablation (seed 0, valid):** Training at 1280 px degraded green/red recall (0.828 → 0.815 / 0.874 → 0.868) at 6.6× inference latency, failing pre-set validation criteria.
 
 ---
 
@@ -81,15 +93,26 @@ Annotated in Roboflow and exported in YOLO format. The final dataset (**ds_v4**)
 ![Confusion matrix, test full, seed 0](figures/cm_test_full_s0_conf025_counts.png)
 
 #### Failure Mode Breakdown (Validation, Seed 0, 1,050 signal boxes)
-- **Localization vs. Classification:** Of all missed signals (conf ≥ 0.25, IoU ≥ 0.50), **51%** were localization mismatches (IoU 0.10–0.50, predominantly caused by inconsistent bounding around attached countdown timers), **43%** were true misses/low-confidence detections (backlit or 20–40 px small objects), and only **5%** were color errors.
+- **Localization vs. Classification:** Of all missed signals (conf ≥ 0.25, IoU ≥ 0.50), **51%** (70 of 136) were localization mismatches (IoU 0.10–0.50), **43%** were true misses or low-confidence detections, and **5%** were colour errors. Visual review suggests that many localization mismatches sit at the countdown-timer boundary, where some training labels box only the lit lamp; this is a hypothesis to be tested by the v2 relabel, not a measured share.
 - **Test Integrity:** All 5 `red_as_green` instances across 3 seeds originated from two test images (`john_IMG_1009`, `sam_IMG_1301`) with suspected ground-truth annotation errors. To preserve single-round test integrity, labels were not altered post-evaluation.
 
 ![Representative validation cases](figures/examples_valid_s0.jpg)
 
 ---
 
-### Methodological Limitations & Future Work (v2)
+### Methodological Limitations
 1. **Experimental Rigor vs. Label Noise:** Post-hoc failure analysis revealed inconsistent countdown-timer boxes and unlabeled perpendicular signals. Rather than tuning on the test set, v1 was frozen as a baseline; targeted relabeling is scheduled for v2.
 2. **Heuristic Grouping:** While sequence/hash clustering reduced leakage (`full` vs. `clean` mAP50 delta < 0.01), heuristic grouping cannot guarantee 100% distinct intersections.
-3. **Next Steps:** (a) Relabel countdown-timer boundaries, (b) evaluate confidence-threshold trade-off curves for `red_as_green`, and (c) integrate OCR for pedestrian countdown digits.
+3. **Small sample of colour errors:** `red_as_green` rests on two images, so 0.36% indicates that wrong-colour reports are rare on this test set, not a reliable rate estimate.
+4. **Not a safety system:** v1 is a research prototype evaluated on still images, not a validated aid for crossing decisions.
+
+---
+
+### Research Roadmap (planned, not yet run)
+v1 points to two problems: localization misses at the signal boundary and the asymmetric cost of colour errors. The planned next steps are:
+1. **Label consistency (data-centric):** relabel countdown-timer heads and missing side signals under one rule, then re-score v1 and the retrained model on the same frozen Korean test set, to measure how much of the localization miss rate comes from labels.
+2. **Safety-aware operating point:** green-confidence threshold vs. `red_as_green` and green-miss trade-off on validation, followed by a calibration check.
+3. **Temporal consistency and countdown reading:** frame-level smoothing on video and OCR of the countdown timer.
+
+A short write-up of the controlled data ablations (label quality vs. resolution vs. data size) is planned after these experiments.
 
