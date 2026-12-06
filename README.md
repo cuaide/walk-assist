@@ -1,7 +1,7 @@
 # Crosswalk and Pedestrian-Signal Detection (v1): Group-Aware Evaluation & Error Analysis
 
 ## Summary
-A single-stage detector for crosswalks and red/green pedestrian signals in eye-level images, built to study generalization to unseen intersections and safety-critical failure modes for assistive pedestrian navigation.
+A single-stage detector for crosswalks and red/green pedestrian signals in eye-level images, evaluated on group-aware splits, with a separate measure of the safety-critical error of reading red as green.
 
 - **Goal:** detect crosswalks and the lit colour of pedestrian signals for a walking-assist prototype, and measure how often a red signal is reported as green.
 - **Data and split:** 8,291 images (6,247 / 1,163 / 881). An audit found consecutive shots of the same place on both sides of the split, so images were re-split by group (same walk, video or folder, nearby frame numbers, near-duplicate hashes) before any test run.
@@ -74,7 +74,7 @@ Annotated in Roboflow and exported in YOLO format. The final dataset (**ds_v4**)
 ### Experimental Setup & Model Selection
 - **Training:** Ultralytics 8.4.216, COCO-pretrained weights, 640 px, 50 epochs, batch 16 (Colab L4). Default online augmentations (mosaic disabled last 10 epochs, mild HSV jitter ±5° hue).
 - **Architecture Selection (ds_v3 valid):** YOLO26s (mAP50 0.864) outperformed YOLO26n (0.855) and YOLO11s (0.837), achieving the highest green recall.
-- **Resolution Ablation (seed 0, valid):** Training at 1280 px degraded green/red recall (0.828 → 0.815 / 0.874 → 0.868) at 6.6× inference latency, failing pre-set validation criteria.
+- **Resolution Ablation:** Training at 1280 px (one seed, validation only) did not improve green/red recall (0.828 → 0.815 / 0.874 → 0.868) and did not meet the pre-set criteria, so it was not run on the test set.
 
 ---
 
