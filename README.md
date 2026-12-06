@@ -1,4 +1,4 @@
-# Crosswalk and Pedestrian-Signal Detection (v1): Leakage-Controlled Evaluation & Error Analysis
+# Crosswalk and Pedestrian-Signal Detection (v1): Group-Aware Evaluation & Error Analysis
 
 A single-stage detector for crosswalks and red/green pedestrian signals in eye-level images, built to study generalization to unseen intersections and safety-critical failure modes for assistive pedestrian navigation.
 
@@ -12,7 +12,7 @@ A single-stage detector for crosswalks and red/green pedestrian signals in eye-l
 ## Demo
 
 <p align="center">
-  <img src="figures/demo_v1.gif" width="360" alt="v1 detector on a phone video of a Korean intersection: crosswalk and red/green pedestrian-signal boxes">
+  <img src="figures/demo_v1.gif" width="400" alt="v1 detector on a phone video of a Korean intersection: crosswalk and red/green pedestrian-signal boxes">
 </p>
 
 Qualitative demo on a phone video of a Korean intersection; this video was not used for training or evaluation. Detections are drawn frame by frame by the released v1 weights (YOLO26s, 640 px, seed 0) deployed in a Roboflow Workflow at confidence 0.35; people and the license plate are blurred.
