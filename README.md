@@ -1,5 +1,6 @@
 # Crosswalk and Pedestrian-Signal Detection (v1): Group-Aware Evaluation & Error Analysis
 
+## Summary
 A single-stage detector for crosswalks and red/green pedestrian signals in eye-level images, built to study generalization to unseen intersections and safety-critical failure modes for assistive pedestrian navigation.
 
 - **Goal:** detect crosswalks and the lit colour of pedestrian signals for a walking-assist prototype, and measure how often a red signal is reported as green.
