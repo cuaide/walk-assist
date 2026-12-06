@@ -5,7 +5,7 @@ A single-stage detector for crosswalks and red/green pedestrian signals in eye-l
 
 - **Goal:** detect crosswalks and the lit colour of pedestrian signals for a walking-assist prototype, and measure how often a red signal is reported as green.
 - **Data and split:** 8,291 images (6,247 / 1,163 / 881). An audit found consecutive shots of the same place on both sides of the split, so images were re-split by group (same walk, video or folder, nearby frame numbers, near-duplicate hashes) before any test run.
-- **Results (test, 3 seeds, evaluated once):** mAP50 0.870 ± 0.006; red reported as green on 0.36% of red test signals (5 of 1,410 over three seeds, all from two images with suspected label errors).
+- **Results (test, 3 seeds(0,1,2) , evaluated once):** mAP50 0.870 ± 0.006; red reported as green on 0.36% of red test signals (5 of 1,410 over three seeds, all from two images with suspected label errors).
 - **Speed:** 12.2 ms per image on a Colab T4 GPU (FP32, batch 1, 640 px, incl. pre/post-processing), about 80 images/s. Not measured on a phone or edge device.
 - **Main bottleneck found:** on validation, 51% of missed signals were localization misses (detected, but IoU < 0.50), not wrong colours.
 
