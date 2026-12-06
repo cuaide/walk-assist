@@ -29,7 +29,7 @@ When near-identical frames from one walk fall on both sides of a split, test sco
 
 ---
 
-### Dataset & Leakage-Free Splitting Protocol
+### Dataset & Group-Aware Splitting Protocol
 Annotated in Roboflow and exported in YOLO format. The final dataset (**ds_v4**) comprises **8,291 images (6,247 train / 1,163 valid / 881 test)** aggregated from Korean (AI Hub, custom eye-level captures) and international (PTL/ImVisible, Roboflow Universe) sources.
 
 - **Conservative Annotation Policy:** Boxes cover the entire signal head (including dark countdown timers). Ambiguous signals (e.g., severe glare or distance) are left unlabeled so predictions count as false positives, preventing overconfident assertions. Full rules: [`docs/labeling_rules.md`](docs/labeling_rules.md).
